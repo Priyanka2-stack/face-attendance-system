@@ -1,0 +1,88 @@
+{% extends 'attendance_system/base.html' %}
+{% block title %}Register Student{% endblock %}
+{% block page_title %}Register New Student{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h2>Register New Student</h2>
+    <p>Fill in the details below. You'll capture the face photo on the next page.</p>
+</div>
+
+<div class="row">
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Full Name *</label>
+                            <input type="text" name="name" class="form-control" placeholder="e.g. Priya Sharma" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Enrollment Number *</label>
+                            <input type="text" name="enrollment_no" class="form-control" placeholder="e.g. O24MCA110865" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Email *</label>
+                            <input type="email" name="email" class="form-control" placeholder="student@university.edu" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Department</label>
+                            <select name="department" class="form-select">
+                                <option value="">Select Department</option>
+                                {% for dept in departments %}
+                                <option value="{{ dept.id }}">{{ dept.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Year</label>
+                            <select name="year" class="form-select">
+                                {% for i in "12345" %}
+                                <option value="{{ i }}">Year {{ i }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold">Enroll in Courses</label>
+                            <select name="courses" class="form-select" multiple size="4">
+                                {% for course in courses %}
+                                <option value="{{ course.id }}">{{ course.course_code }} – {{ course.course_name }}</option>
+                                {% endfor %}
+                            </select>
+                            <small class="text-muted">Hold Ctrl/Cmd to select multiple</small>
+                        </div>
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-arrow-right me-2"></i>Continue to Face Capture
+                        </button>
+                        <a href="{% url 'student_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-body p-4">
+                <h6 class="fw-bold mb-3">Registration Steps</h6>
+                <div class="d-flex flex-column gap-3">
+                    <div class="d-flex align-items-start gap-3">
+                        <div style="width:32px; height:32px; border-radius:50%; background:#1a237e; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; flex-shrink:0;">1</div>
+                        <div><div class="fw-bold">Fill Student Details</div><div class="text-muted" style="font-size:13px;">Name, enrollment, email, department</div></div>
+                    </div>
+                    <div class="d-flex align-items-start gap-3">
+                        <div style="width:32px; height:32px; border-radius:50%; background:#e0e0e0; color:#757575; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; flex-shrink:0;">2</div>
+                        <div><div class="fw-bold text-muted">Capture Face Photos</div><div class="text-muted" style="font-size:13px;">5 photos for robust recognition</div></div>
+                    </div>
+                    <div class="d-flex align-items-start gap-3">
+                        <div style="width:32px; height:32px; border-radius:50%; background:#e0e0e0; color:#757575; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; flex-shrink:0;">3</div>
+                        <div><div class="fw-bold text-muted">Face Encoding Saved</div><div class="text-muted" style="font-size:13px;">AI model trained on student's face</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

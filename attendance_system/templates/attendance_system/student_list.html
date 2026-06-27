@@ -1,0 +1,92 @@
+{% extends 'attendance_system/base.html' %}
+{% block title %}Students{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h2>Students</h2>
+        <p>Manage all registered students</p>
+    </div>
+    <a href="{% url 'student_register' %}" class="btn btn-primary">
+        <i class="fas fa-user-plus me-2"></i>Register New Student
+    </a>
+</div>
+
+<!-- Search / Filter -->
+<div class="card mb-4">
+    <div class="card-body p-3">
+        <form method="get" class="d-flex gap-2">
+            <input type="text" name="q" value="{{ query }}" class="form-control" placeholder="Search by name, enrollment no, or email..." style="border-radius:10px;">
+            <select name="dept" class="form-select" style="border-radius:10px; max-width:200px;">
+                <option value="">All Departments</option>
+                {% for dept in departments %}
+                <option value="{{ dept.id }}" {% if dept_filter == dept.id|stringformat:"s" %}selected{% endif %}>{{ dept.name }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary" style="border-radius:10px;">Search</button>
+            {% if query or dept_filter %}
+            <a href="{% url 'student_list' %}" class="btn btn-outline-secondary" style="border-radius:10px;">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Student</th>
+                    <th>Enrollment No</th>
+                    <th>Department</th>
+                    <th>Year</th>
+                    <th>Face Status</th>
+                    <th class="pe-4">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                <tr>
+                    <td class="ps-4">
+                        <div class="d-flex align-items-center gap-3">
+                            <div style="width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,#1a237e,#00bcd4); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; color:#fff;">
+                                {{ student.name|slice:":1" }}
+                            </div>
+                            <div>
+                                <div class="fw-600" style="font-weight:600;">{{ student.name }}</div>
+                                <div class="text-muted" style="font-size:12px;">{{ student.email }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><code>{{ student.enrollment_no }}</code></td>
+                    <td>{{ student.department|default:"—" }}</td>
+                    <td>Year {{ student.year }}</td>
+                    <td>
+                        {% if student.is_registered %}
+                        <span class="badge badge-present"><i class="fas fa-check me-1"></i>Registered</span>
+                        {% else %}
+                        <span class="badge badge-absent"><i class="fas fa-times me-1"></i>Not Registered</span>
+                        {% endif %}
+                    </td>
+                    <td class="pe-4">
+                        <div class="d-flex gap-1">
+                            <a href="{% url 'student_detail' student.id %}" class="btn btn-sm btn-outline-primary">View</a>
+                            <a href="{% url 'student_face_capture' student.id %}" class="btn btn-sm btn-outline-secondary" title="Face Capture">
+                                <i class="fas fa-camera"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center py-5 text-muted">
+                        No students found.
+                        <a href="{% url 'student_register' %}">Register the first student</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

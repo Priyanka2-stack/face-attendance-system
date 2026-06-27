@@ -1,0 +1,91 @@
+{% extends 'attendance_system/base.html' %}
+{% block title %}Session Report{% endblock %}
+{% block page_title %}Session Report{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h2>Session Report</h2>
+        <p>{{ session.course.course_code }} – {{ session.course.course_name }} &nbsp;|&nbsp; {{ session.session_date }}</p>
+    </div>
+    <a href="{% url 'reports' %}?course={{ session.course.id }}" class="btn btn-outline-secondary">
+        <i class="fas fa-chart-bar me-2"></i>Full Reports
+    </a>
+</div>
+
+<!-- Summary Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card" style="background:linear-gradient(135deg,#2e7d32,#4caf50);">
+            <div class="stat-value">{{ present_count }}</div>
+            <div class="stat-label">Present</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="background:linear-gradient(135deg,#c62828,#f44336);">
+            <div class="stat-value">{{ absent_count }}</div>
+            <div class="stat-label">Absent</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="background:linear-gradient(135deg,#1a237e,#283593);">
+            <div class="stat-value">{{ total }}</div>
+            <div class="stat-label">Total Enrolled</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card" style="background:linear-gradient(135deg,#e65100,#ff9800);">
+            <div class="stat-value">{% if total %}{{ present_count|floatformat:0 }}%{% else %}—{% endif %}</div>
+            <div class="stat-label">Attendance %</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Student</th>
+                    <th>Enrollment No</th>
+                    <th>Status</th>
+                    <th>Confidence</th>
+                    <th class="pe-4">Marked At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in student_data %}
+                <tr>
+                    <td class="ps-4">
+                        <div class="d-flex align-items-center gap-2">
+                            <div style="width:32px; height:32px; border-radius:50%; background:{% if item.status == 'present' %}#e8f5e9{% else %}#ffebee{% endif %}; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; color:{% if item.status == 'present' %}#2e7d32{% else %}#c62828{% endif %};">
+                                {{ item.student.name|slice:":1" }}
+                            </div>
+                            {{ item.student.name }}
+                        </div>
+                    </td>
+                    <td><code>{{ item.student.enrollment_no }}</code></td>
+                    <td>
+                        {% if item.status == 'present' %}
+                        <span class="badge badge-present">✓ Present</span>
+                        {% else %}
+                        <span class="badge badge-absent">✗ Absent</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if item.record and item.record.confidence_score %}
+                        <div class="progress" style="height:6px; width:80px;">
+                            <div class="progress-bar bg-success" style="width:{{ item.record.confidence_score|floatformat:0 }}%;"></div>
+                        </div>
+                        <small class="text-muted">{{ item.record.confidence_score|floatformat:0 }}%</small>
+                        {% else %}—{% endif %}
+                    </td>
+                    <td class="pe-4">
+                        {% if item.record %}{{ item.record.marked_at|time:"H:i:s" }}{% else %}—{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

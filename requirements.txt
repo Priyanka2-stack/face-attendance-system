@@ -1,0 +1,14 @@
+Django==4.2.13
+Pillow==10.3.0
+numpy==1.26.4
+opencv-python==4.9.0.80
+
+# Face recognition (requires cmake and dlib - see SETUP.md for installation)
+# face_recognition==1.3.0
+# dlib==19.24.2
+
+# MySQL connector (optional - SQLite used by default)
+# mysqlclient==2.2.4
+
+# Development / utilities
+python-dotenv==1.0.1

@@ -1,0 +1,315 @@
+{% extends 'attendance_system/base.html' %}
+{% block title %}Face Capture – {{ student.name }}{% endblock %}
+{% block page_title %}Face Registration{% endblock %}
+
+{% block extra_css %}
+<style>
+    .camera-box {
+        background: #000;
+        border-radius: 16px;
+        overflow: hidden;
+        position: relative;
+        aspect-ratio: 4/3;
+        max-height: 420px;
+    }
+    #video { width: 100%; height: 100%; object-fit: cover; }
+    .face-overlay {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 200px; height: 240px;
+        border: 3px solid rgba(0,188,212,0.8);
+        border-radius: 50%;
+        pointer-events: none;
+    }
+    .face-overlay::before {
+        content: '';
+        position: absolute;
+        top: -6px; left: -6px; right: -6px; bottom: -6px;
+        border: 1px solid rgba(0,188,212,0.3);
+        border-radius: 50%;
+    }
+    .capture-btn {
+        width: 72px; height: 72px;
+        border-radius: 50%;
+        border: 4px solid #fff;
+        background: #00bcd4;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 28px; color: #fff;
+        box-shadow: 0 4px 20px rgba(0,188,212,0.4);
+    }
+    .capture-btn:hover { transform: scale(1.08); }
+    .capture-btn:disabled { background: #ccc; border-color: #aaa; cursor: not-allowed; transform: none; }
+    .thumb-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 8px;
+        margin-top: 16px;
+    }
+    .thumb {
+        aspect-ratio: 1;
+        border-radius: 8px;
+        background: #e8eaf6;
+        overflow: hidden;
+        border: 2px solid transparent;
+    }
+    .thumb.captured { border-color: #00bcd4; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .progress-ring {
+        position: absolute;
+        top: 16px; right: 16px;
+        background: rgba(0,0,0,0.6);
+        border-radius: 50px;
+        padding: 6px 12px;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+    }
+    .status-msg {
+        position: absolute;
+        bottom: 16px; left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0,0,0,0.7);
+        color: #fff;
+        padding: 8px 20px;
+        border-radius: 20px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h2>Face Registration</h2>
+    <p>Capture face photos for <strong>{{ student.name }}</strong> ({{ student.enrollment_no }})</p>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-body p-4">
+                <div class="camera-box" id="camera-box">
+                    <video id="video" autoplay playsinline></video>
+                    <canvas id="canvas" style="display:none;"></canvas>
+                    <div class="face-overlay" id="face-guide"></div>
+                    <div class="progress-ring" id="progress-ring">0 / 5</div>
+                    <div class="status-msg" id="status-msg">Position your face in the oval</div>
+                </div>
+
+                <div class="thumb-grid">
+                    {% for i in "12345" %}
+                    <div class="thumb" id="thumb-{{ forloop.counter }}">
+                        <img id="thumb-img-{{ forloop.counter }}" src="" style="display:none;">
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex justify-content-center align-items-center gap-4 mt-4">
+                    <button class="capture-btn" id="capture-btn" onclick="captureFrame()" title="Capture">
+                        <i class="fas fa-camera"></i>
+                    </button>
+                    <button class="btn btn-outline-secondary" id="auto-btn" onclick="toggleAuto()">
+                        <i class="fas fa-magic me-2"></i>Auto Capture
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-body p-4">
+                <h6 class="fw-bold mb-3">Student Info</h6>
+                <table class="table table-sm">
+                    <tr><td class="text-muted" style="width:40%">Name</td><td><strong>{{ student.name }}</strong></td></tr>
+                    <tr><td class="text-muted">Enrollment</td><td>{{ student.enrollment_no }}</td></tr>
+                    <tr><td class="text-muted">Email</td><td>{{ student.email }}</td></tr>
+                    <tr><td class="text-muted">Department</td><td>{{ student.department|default:"—" }}</td></tr>
+                    <tr><td class="text-muted">Status</td>
+                        <td>
+                            {% if student.is_registered %}
+                            <span class="badge badge-present">Face Registered</span>
+                            {% else %}
+                            <span class="badge badge-absent">Not Registered</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+
+                <hr>
+
+                <h6 class="fw-bold mb-3">Instructions</h6>
+                <ul class="list-unstyled" style="font-size:13px;">
+                    <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Look directly at the camera</li>
+                    <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Ensure good lighting</li>
+                    <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Keep face inside the oval guide</li>
+                    <li class="mb-2"><i class="fas fa-check-circle text-success me-2"></i>Capture 5 photos from slightly different angles</li>
+                    <li class="mb-2"><i class="fas fa-times-circle text-danger me-2"></i>No glasses or face coverings if possible</li>
+                </ul>
+
+                <hr>
+
+                <button class="btn btn-primary w-100" id="register-btn" onclick="registerFace()" disabled>
+                    <i class="fas fa-fingerprint me-2"></i>Register Face (<span id="count">0</span>/5 captured)
+                </button>
+
+                <div id="result-msg" class="mt-3" style="display:none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const STUDENT_ID = {{ student.id }};
+const CSRF_TOKEN = '{{ csrf_token }}';
+const capturedFrames = [];
+const MAX_FRAMES = 5;
+let stream = null;
+let autoInterval = null;
+let autoCapturing = false;
+
+// Start camera
+async function startCamera() {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+        });
+        document.getElementById('video').srcObject = stream;
+        setStatus('Position your face in the oval');
+    } catch(e) {
+        setStatus('Camera access denied. Please allow camera.');
+        document.getElementById('capture-btn').disabled = true;
+    }
+}
+
+function captureFrame() {
+    if (capturedFrames.length >= MAX_FRAMES) return;
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    const dataURL = canvas.toDataURL('image/jpeg', 0.85);
+    capturedFrames.push(dataURL);
+    updateThumbs();
+    updateUI();
+}
+
+function updateThumbs() {
+    capturedFrames.forEach((frame, i) => {
+        const thumb = document.getElementById(`thumb-${i+1}`);
+        const img = document.getElementById(`thumb-img-${i+1}`);
+        thumb.classList.add('captured');
+        img.src = frame;
+        img.style.display = 'block';
+    });
+}
+
+function updateUI() {
+    const count = capturedFrames.length;
+    document.getElementById('progress-ring').textContent = `${count} / ${MAX_FRAMES}`;
+    document.getElementById('count').textContent = count;
+    if (count >= MAX_FRAMES) {
+        document.getElementById('capture-btn').disabled = true;
+        document.getElementById('register-btn').disabled = false;
+        setStatus('✓ All photos captured. Click Register Face.');
+        if (autoCapturing) toggleAuto();
+    }
+}
+
+function setStatus(msg) {
+    document.getElementById('status-msg').textContent = msg;
+}
+
+function toggleAuto() {
+    const btn = document.getElementById('auto-btn');
+    if (autoCapturing) {
+        clearInterval(autoInterval);
+        autoCapturing = false;
+        btn.innerHTML = '<i class="fas fa-magic me-2"></i>Auto Capture';
+        setStatus('Auto capture stopped');
+    } else {
+        autoCapturing = true;
+        btn.innerHTML = '<i class="fas fa-stop me-2"></i>Stop Auto';
+        setStatus('Auto capturing...');
+        let countdown = 3;
+        setStatus(`Starting in ${countdown}...`);
+        const countTimer = setInterval(() => {
+            countdown--;
+            if (countdown > 0) setStatus(`Starting in ${countdown}...`);
+            else { clearInterval(countTimer); startAutoCapture(); }
+        }, 1000);
+    }
+}
+
+function startAutoCapture() {
+    let shots = capturedFrames.length;
+    autoInterval = setInterval(() => {
+        if (capturedFrames.length < MAX_FRAMES) {
+            captureFrame();
+            setStatus(`Auto: ${capturedFrames.length}/${MAX_FRAMES} captured`);
+        } else {
+            clearInterval(autoInterval);
+        }
+    }, 800);
+}
+
+async function registerFace() {
+    if (capturedFrames.length < MAX_FRAMES) {
+        alert(`Please capture all ${MAX_FRAMES} photos first.`);
+        return;
+    }
+
+    const btn = document.getElementById('register-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+
+    try {
+        const response = await fetch(`/api/register-face/${STUDENT_ID}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': CSRF_TOKEN,
+            },
+            body: JSON.stringify({ frames: capturedFrames })
+        });
+
+        const data = await response.json();
+        const resultDiv = document.getElementById('result-msg');
+        resultDiv.style.display = 'block';
+
+        if (data.success) {
+            resultDiv.innerHTML = `
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <strong>Success!</strong> Face registered for ${data.student_id ? 'student' : ''}.
+                    <div class="mt-2">
+                        <a href="/students/${STUDENT_ID}/" class="btn btn-success btn-sm me-2">View Student</a>
+                        <a href="/dashboard/" class="btn btn-outline-secondary btn-sm">Dashboard</a>
+                    </div>
+                </div>`;
+        } else {
+            resultDiv.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Error:</strong> ${data.error}
+                </div>`;
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-fingerprint me-2"></i>Retry Registration';
+        }
+    } catch(e) {
+        document.getElementById('result-msg').innerHTML = `
+            <div class="alert alert-danger">Network error: ${e.message}</div>`;
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-fingerprint me-2"></i>Retry Registration';
+    }
+}
+
+startCamera();
+</script>
+{% endblock %}

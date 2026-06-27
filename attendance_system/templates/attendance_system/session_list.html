@@ -1,0 +1,68 @@
+{% extends 'attendance_system/base.html' %}
+{% block title %}Sessions{% endblock %}
+{% block page_title %}Sessions{% endblock %}
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div><h2>Sessions</h2><p>All attendance sessions</p></div>
+    <a href="{% url 'session_start' %}" class="btn btn-primary"><i class="fas fa-plus me-2"></i>New Session</a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body p-3">
+        <form method="get" class="d-flex gap-2">
+            <input type="date" name="date" value="{{ date_filter }}" class="form-control" style="max-width:200px; border-radius:10px;">
+            <button type="submit" class="btn btn-primary" style="border-radius:10px;">Filter</button>
+            {% if date_filter %}<a href="{% url 'session_list' %}" class="btn btn-outline-secondary" style="border-radius:10px;">Clear</a>{% endif %}
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4">Course</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Room</th>
+                    <th>Status</th>
+                    <th class="pe-4">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for session in sessions %}
+                <tr>
+                    <td class="ps-4">
+                        <div class="fw-bold">{{ session.course.course_code }}</div>
+                        <div class="text-muted" style="font-size:12px;">{{ session.course.course_name }}</div>
+                    </td>
+                    <td>{{ session.session_date }}</td>
+                    <td>{{ session.start_time|time:"H:i" }}{% if session.end_time %} – {{ session.end_time|time:"H:i" }}{% endif %}</td>
+                    <td>{{ session.room_no|default:"—" }}</td>
+                    <td>
+                        {% if session.status == 'active' %}
+                        <span class="badge badge-active">● Active</span>
+                        {% elif session.status == 'completed' %}
+                        <span class="badge badge-present">Completed</span>
+                        {% else %}
+                        <span class="badge bg-secondary text-white">Cancelled</span>
+                        {% endif %}
+                    </td>
+                    <td class="pe-4">
+                        <div class="d-flex gap-1">
+                            {% if session.status == 'active' %}
+                            <a href="{% url 'attendance_live' session.id %}" class="btn btn-sm btn-accent">Live</a>
+                            {% endif %}
+                            <a href="{% url 'session_report' session.id %}" class="btn btn-sm btn-outline-secondary">Report</a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center py-5 text-muted">No sessions found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
